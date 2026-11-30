@@ -26,34 +26,29 @@
 
 \section{A probléma}
 
-Húsz magyar város (Budapest és a megyeszékhelyek) legrövidebb körútját keressük, amely minden várost egyszer érint. Ez az utazó ügynök probléma (TSP). Ugyanazt a feladatot két távolságmátrixszal oldjuk meg: légvonallal és közúti távolsággal. Három kérdésre keresünk választ.
+Húsz magyar város (Budapest és a megyeszékhelyek) legrövidebb körútját keressük, amely minden várost egyszer érint. Ez az utazóügynök-probléma (TSP). Ugyanazt a feladatot két távolságmátrixszal oldjuk meg, légvonallal és közúti távolsággal. Három kérdésre keresünk választ.
 
 \begin{enumerate}
   \item Mennyit változik az optimális körút és a hossza, ha légvonal helyett közutat használunk?
-  \item Mennyire megbízhatók a heurisztikák: a genetikus algoritmus (GA) és a hangyakolónia-optimalizálás (ACO)?
+  \item Mennyire megbízhatók a heurisztikák, vagyis a genetikus algoritmus (GA) és a hangyakolónia-optimalizálás (ACO)?
   \item Mi történik, ha a távolságokat $\pm 10\%$ zaj terheli?
 \end{enumerate}
 
 \section{Adatok}
 
-A légvonalas távolságot a haversine-képlettel számoltuk ($R = 6371$~km). A közúti távolságot az OSRM nyilvános szerverének \texttt{table} szolgáltatásából kértük le egyetlen kéréssel (2026.\ 11.\ 22.), és CSV-be mentettük. Ellenőrzés: nincs hiányzó érték, az átló nulla, és négy ismert távolság (Budapest és Debrecen, Szeged, Pécs, Győr között) legfeljebb 1,3\%-kal tér el a Google Maps értékétől. A közúti és légvonalas távolság hányadosa (kerülőtényező) mediánja 1,26 (1,06 és 2,20 között). A közúti mátrix kissé aszimmetrikus: az átlagos eltérés $d(i,j)$ és $d(j,i)$ között 0,50\%, a legnagyobb 4,59\%. Az aszimmetrikus mátrixot változtatás nélkül használtuk.
+A légvonalas távolságot a haversine-képlettel számoltuk ($R = 6371$~km). A közúti távolságot az OSRM nyilvános szerverének \texttt{table} szolgáltatásából kértük le egyetlen kéréssel (2026.\ 11.\ 22.), és CSV-be mentettük. Az ellenőrzés szerint nincs hiányzó érték, az átló nulla, és négy ismert távolság legfeljebb 1,3\%-kal tér el a Google Maps értékétől. A közúti mátrix kissé aszimmetrikus: az átlagos eltérés $d(i,j)$ és $d(j,i)$ között 0,50\%, a legnagyobb 4,59\%. Az aszimmetrikus mátrixot változtatás nélkül használtuk.
 
 \section{Módszerek}
 
-\textbf{Egzakt optimum.} Egészértékű programozással (ILP, részkör-tiltó vágásokkal) számoltuk, 10 városon brute force-szal ellenőriztük. Ez a viszonyítási alap.
+Az egzakt optimumot egészértékű lineáris programozással (ILP) számoltuk, a SciPy \texttt{milp} függvényével, és 10 városon brute force-szal ellenőriztük. Ez a viszonyítási alap.
 
-\textbf{Heurisztikák.} Mindegyik ugyanazt a költségvetést kapja: 30\,000 körút-kiértékelés futásonként, 30 seed (0--29) mátrixonként. A körút hosszát mindig teljesen újraszámoljuk, mert a közúti mátrix aszimmetrikus.
+Minden heurisztika ugyanazt a költségvetést kapja, futásonként 30\,000 körút-kiértékelést, mátrixonként 30 seeddel (0 és 29 között). A körút hosszát mindig teljesen újraszámoljuk, mert a közúti mátrix aszimmetrikus. A GA populációja 120 egyed, szelekciója háromelemű versenyszelekció, keresztezése sorrend alapú (OX, 0,9), mutációja inverzió (0,4), és 2 elit egyedet őriz meg. A GA + 2-opt az inverzió helyett 2-opt lokális keresést futtat minden gyereken. Minden kipróbált szomszéd egy kiértékelés (190 egy körben), ezért a populáció 10 egyed. Ezt a méretet a 6, 10, 20 és 40 közül a 100 és 129 közötti seedeken választottuk, hogy ne a jelentett seedekre hangoljunk. Az MMAS (MAX-MIN Ant System) 20 hangyával fut, $\alpha = 1$, $\beta = 3$, párolgás $\rho = 0{,}02$, és a feromon a $[\tau_{min}, \tau_{max}]$ sávban marad. Az iteráció legjobb hangyája frissíti a feromont, minden 10. iterációban az eddigi legjobb hangya. Aszimmetrikus mátrixon a feromon csak az $a$ városból $b$ városba vezető élre kerül. A véletlen keresés ugyanennyi véletlen körútból veszi a legjobbat, ez az alapvonal.
 
-\begin{itemize}
-  \item \textbf{GA.} Populáció 120, háromelemű versengő szelekció, sorrend alapú keresztezés (OX, 0,9), inverzió mutáció (0,4), 2 elit egyed.
-  \item \textbf{GA + 2-opt.} Az inverzió helyett 2-opt lokális keresés fut minden gyereken. Minden kipróbált szomszéd egy kiértékelés (190 egy körben), ezért a populáció 10 egyed. Ezt a méretet a 6, 10, 20, 40 közül a 100--129 seedeken választottuk, hogy a jelentett seedeket ne hangoljuk.
-  \item \textbf{MMAS} (MAX-MIN Ant System). 20 hangya, $\alpha = 1$, $\beta = 3$, párolgás $\rho = 0{,}02$, feromonsáv $[\tau_{min}, \tau_{max}]$, az iteráció legjobbja frissít, minden 10. iterációban az eddigi legjobb. Aszimmetrikus mátrixon a feromon csak az $a \to b$ élre kerül.
-  \item \textbf{Véletlen keresés.} Alapvonal: ugyanennyi véletlen körútból a legjobb.
-\end{itemize}
+Az elitizmus hatását egy abláció méri. Ebben ugyanaz a GA fut, de a két legjobb egyedet nem visszük át a következő generációba. Az eddigi legjobb körutat itt is nyilvántartjuk, így a különbség a keresés menetéből jön.
 
-\textbf{Statisztika.} Rés: $(L / L_{opt} - 1) \cdot 100\%$. Az optimumot találó futások arányához 95\%-os Wilson-intervallumot adunk. A módszereket Mann--Whitney-próbával hasonlítjuk össze, hat próbára Bonferroni-korrekcióval ($\alpha = 0{,}05$).
+A rés a $(L / L_{opt} - 1) \cdot 100\%$ érték. A rések eloszlását mediánnal, kvartilisekkel (Q1 és Q3, az IQR a kettő közti sáv) és a legrosszabb futással írjuk le, az optimumot találó futások arányához 95\%-os Wilson-intervallumot adunk. A módszereket Mann--Whitney-próbával hasonlítjuk össze, hat próbára Bonferroni-korrekcióval ($\alpha = 0{,}05$), az ablációnál és a 2-opt újraindítással való összevetésnél két próbára.
 
-\textbf{Zaj.} Minden mátrixelemet egymástól függetlenül megszorzunk egy $[0{,}9;\,1{,}1]$ közötti véletlen számmal. Mátrixonként 20 zajos másolat készül, mindegyiken kiszámoljuk az egzakt optimumot, és lefuttatjuk a három heurisztikát.
+Minden mátrixelemet egymástól függetlenül megszorzunk egy $[0{,}9;\,1{,}1]$ közötti véletlen számmal. Mátrixonként 20 zajos másolat készül, mindegyiken kiszámoljuk az egzakt optimumot, és lefuttatjuk a három heurisztikát.
 
 \section{Eredmények}
 
@@ -68,15 +63,14 @@ A légvonalas távolságot a haversine-képlettel számoltuk ($R = 6371$~km). A 
 Optimum hossza (km) & 1281,6 & 1687,8 \\
 Hossznövekedés közúton & \multicolumn{2}{c}{+31,7\%} \\
 Közös élek (irány nélkül) & \multicolumn{2}{c}{20/20} \\
-Légvonalas körút közúton, eredeti / fordított irány (km) & \multicolumn{2}{c}{1693,3 / 1687,8} \\
 \bottomrule
 \end{tabular}
 \caption{A két egzakt optimum.}
 \end{table}
 
-A két optimális körút ugyanaz a kör, csak az iránya fordított. A közúti aszimmetria tehát csak az irányt dönti el, a sorrendet nem. A közút 31,7\%-kal hosszabb.
+A két optimális körút ugyanaz a kör, csak az iránya fordított. A közúti optimum 31,7\%-kal hosszabb.
 
-A két körutat valódi térképen az \ref{fig:terkep}.~ábra mutatja. A közúti változat a tényleges utakat követi: kikerüli például a Balatont, és Eger és Miskolc között megkerüli a Bükköt.
+A két körutat valódi térképen az \ref{fig:terkep}.~ábra mutatja. A közúti változat a tényleges utakat követi, kikerüli például a Balatont, Eger és Miskolc között pedig megkerüli a Bükköt.
 
 \begin{figure}[htbp]
 \centering
@@ -89,92 +83,98 @@ A két körutat valódi térképen az \ref{fig:terkep}.~ábra mutatja. A közút
 
 \begin{table}[h]
 \centering\footnotesize
-\begin{tabular}{llcccrr}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{llccccrr}
 \toprule
-Mátrix & Módszer & Optimumot talált & $\le$ +2\% & Medián rés (\%) & Legrosszabb (\%) & Idő (mp) \\
+Mátrix & Módszer & Optimumot talált & $\le$ +2\% & Medián rés (\%) & IQR (Q1--Q3, \%) & Legrosszabb (\%) & Idő (mp) \\
 \midrule
-Légvonal & GA & 20/30 [49; 81] & 25/30 & 0 & 5,68 & 0,41 \\
- & GA + 2-opt & 26/30 [70; 95] & 30/30 & 0 & 1,75 & 0,006 \\
- & MMAS & 30/30 [89; 100] & 30/30 & 0 & 0 & 0,19 \\
- & Véletlen & 0/30 [0; 11] & 0/30 & 74,9 & 85,6 & 0,027 \\
+Légvonal & GA & 20/30 [49; 81] & 25/30 & 0 & 0--0,50 & 5,68 & 0,40 \\
+ & GA + 2-opt & 26/30 [70; 95] & 30/30 & 0 & 0--0 & 1,75 & 0,006 \\
+ & MMAS & 30/30 [89; 100] & 30/30 & 0 & 0--0 & 0 & 0,17 \\
+ & Véletlen & 0/30 [0; 11] & 0/30 & 74,9 & 72,0--79,6 & 85,6 & 0,027 \\
 \midrule
-Közút & GA & 13/30 [27; 61] & 29/30 & 0,43 & 2,28 & 0,40 \\
- & GA + 2-opt & 22/30 [56; 86] & 28/30 & 0 & 2,53 & 0,006 \\
- & MMAS & 29/30 [83; 99] & 30/30 & 0 & 0,33 & 0,18 \\
- & Véletlen & 0/30 [0; 11] & 0/30 & 71,8 & 84,6 & 0,027 \\
+Közút & GA & 13/30 [27; 61] & 29/30 & 0,43 & 0--0,97 & 2,28 & 0,41 \\
+ & GA + 2-opt & 22/30 [56; 86] & 28/30 & 0 & 0--0,32 & 2,53 & 0,006 \\
+ & MMAS & 29/30 [83; 99] & 30/30 & 0 & 0--0 & 0,33 & 0,18 \\
+ & Véletlen & 0/30 [0; 11] & 0/30 & 71,8 & 66,9--76,8 & 84,6 & 0,028 \\
 \bottomrule
 \end{tabular}
-\caption{30 futás mátrixonként. Szögletes zárójelben a 95\%-os Wilson-intervallum (\%). Az idő a medián futásidő.}
+\caption{30 futás mátrixonként. Szögletes zárójelben a 95\%-os Wilson-intervallum (\%). Az IQR a futások középső fele. Az idő a medián futásidő.}
 \end{table}
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=0.88\linewidth]{01_res_futasonkent.png}
-\caption{A rés az egzakt optimumtól, egy pont egy futás.}
+\includegraphics[width=0.80\linewidth]{01_res_futasonkent.png}
+\caption{A rés az egzakt optimumtól, egy pont egy futás. A sáv az IQR, a fekete vonal a medián.}
 \end{figure}
 
 Az elvárt eredmény (a legjobb futás legfeljebb az optimum $+2\%$-a) mindhárom heurisztikára és mindkét mátrixra teljesül. A megbízhatóság viszont eltér.
 
-\begin{itemize}
-  \item Az \textbf{MMAS} a legmegbízhatóbb: légvonalon mind a 30, közúton 29 futás találta meg az optimumot.
-  \item A \textbf{sima GA} a leggyengébb: az optimumot 20, illetve 13 futás találta meg, a legrosszabb futás 5,7\%-kal hosszabb.
-  \item A \textbf{GA + 2-opt} köztes. Több futás éri el az optimumot, mint a sima GA-nál, de közúton a legrosszabb futása (2,5\%) rosszabb.
-  \item A \textbf{véletlen keresés} ugyanennyi kiértékeléssel sem kerül a +2\% közelébe, tehát az algoritmusok valóban keresnek.
-\end{itemize}
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llll}
+\toprule
+Vizsgálat & Elvárt & Kapott & Teljesül? \\
+\midrule
+GA & legjobb futás $\le$ opt.\,$+2\%$ & legjobb futás 0\%, mindkét mátrixon & igen \\
+GA + 2-opt & legjobb futás $\le$ opt.\,$+2\%$ & legjobb futás 0\%, mindkét mátrixon & igen \\
+MMAS & legjobb futás $\le$ opt.\,$+2\%$ & legjobb futás 0\%, mindkét mátrixon & igen \\
+Optimumok összevetése & a változott élek száma & 0 változott, 20/20 közös & igen \\
+\bottomrule
+\end{tabular}
+\caption{Az elvárt és a kapott eredmények.}
+\end{table}
 
-A Bonferroni-korrigált $p$ értékek a rések összehasonlításában: GA és MMAS között légvonalon 0,004, közúton $4{,}5 \cdot 10^{-8}$ (mindkettő szignifikáns). GA + 2-opt és MMAS között légvonalon 0,25 (nem szignifikáns), közúton $3{,}9 \cdot 10^{-4}$ (szignifikáns). GA és GA + 2-opt között légvonalon 0,33, közúton 0,060, vagyis a 2-opt javulása nem bizonyított 30 futással.
+Az MMAS a legmegbízhatóbb, mert légvonalon mind a 30, közúton 29 futás találta meg az optimumot. A sima GA a leggyengébb. Az optimumot 20, illetve 13 futás találta meg, és a legrosszabb futás légvonalon 5,7\%-kal, közúton 2,3\%-kal hosszabb az optimumnál. A GA + 2-opt köztes, mert több futás éri el az optimumot, mint a sima GA esetében, de közúton a legrosszabb futás (2,5\%) rosszabb. A véletlen keresés ugyanennyi kiértékeléssel sem kerül a +2\% közelébe, tehát az algoritmusok valóban keresnek.
 
-Ugyanannyi kiértékelés nem jelent ugyanannyi időt. A GA + 2-opt egy futása 0,006 mp, mert a 2-opt szomszédait egy tömbműveletben értékeljük ki, az MMAS-é 0,18 mp, a sima GA-é 0,40 mp.
+A rések összehasonlításában a Bonferroni-korrigált $p$ érték GA és MMAS között légvonalon 0,004, közúton $4{,}5 \cdot 10^{-8}$ (mindkettő szignifikáns). GA és GA + 2-opt között légvonalon 0,33, közúton 0,060, vagyis a 2-opt javulása nem bizonyított 30 futással.
 
 \subsection{Érzékenység ±10\% zajra}
 
 \begin{table}[h]
 \centering\footnotesize
+\resizebox{\linewidth}{!}{%
 \begin{tabular}{llcccc}
 \toprule
  & & \multicolumn{2}{c}{Rés a saját optimumhoz (\%)} & \multicolumn{2}{c}{Veszteség az eredetin (\%)} \\
 \cmidrule(lr){3-4}\cmidrule(lr){5-6}
-Mátrix & Módszer & tiszta & zajos & medián & legrosszabb \\
- & & medián / legrosszabb & medián / legrosszabb & & \\
+Mátrix & Módszer & tiszta & zajos & medián [Q1; Q3] & legrosszabb \\
 \midrule
-Légvonal & Egzakt (ILP) & \multicolumn{2}{c}{} & 0 & 0,50 \\
- & GA & 0 / 5,68 & 0 / 2,41 & 0 & 4,03 \\
- & GA + 2-opt & 0 / 1,75 & 0 / 3,47 & 0,50 & 2,83 \\
- & MMAS & 0 / 0 & 0 / 0,58 & 0 & 0,50 \\
+Légvonal & GA & 0 [0; 0,50] / 5,68 & 0 [0; 0,65] / 2,41 & 0 [0; 0,50] & 4,03 \\
+ & GA + 2-opt & 0 [0; 0] / 1,75 & 0 [0; 0,50] / 3,47 & 0,50 [0; 0,50] & 2,83 \\
+ & MMAS & 0 [0; 0] / 0 & 0 [0; 0] / 0,58 & 0 [0; 0,50] & 0,50 \\
 \midrule
-Közút & Egzakt (ILP) & \multicolumn{2}{c}{} & 0,43 & 1,93 \\
- & GA & 0,43 / 2,28 & 1,13 / 4,58 & 1,72 & 5,69 \\
- & GA + 2-opt & 0 / 2,53 & 0 / 3,26 & 0,43 & 3,46 \\
- & MMAS & 0 / 0,33 & 0 / 1,63 & 0,43 & 1,93 \\
+Közút & GA & 0,43 [0; 0,97] / 2,28 & 1,13 [0; 2,14] / 4,58 & 1,72 [0,85; 2,79] & 5,69 \\
+ & GA + 2-opt & 0 [0; 0,32] / 2,53 & 0 [0; 0,16] / 3,26 & 0,43 [0,33; 0,99] & 3,46 \\
+ & MMAS & 0 [0; 0] / 0,33 & 0 [0; 0] / 1,63 & 0,43 [0,25; 1,04] & 1,93 \\
 \bottomrule
-\end{tabular}
-\caption{Tiszta és zajos mátrix. A veszteség a zajos mátrixon talált körút hossza az eredeti mátrixon, az eredeti optimumhoz képest (20 másolat).}
+\end{tabular}}
+\caption{Tiszta és zajos mátrix. A rés oszlopaiban medián [Q1; Q3] / legrosszabb áll. A veszteség a zajos mátrixon talált körút rése az eredeti mátrixon mérve (20 másolat).}
 \end{table}
 
-\begin{figure}[h]
+A zaj közúton 14, légvonalon 8 másolatban a 20-ból megváltoztatja az optimumot, 2 és 4 él között. Összesen 10, illetve 3 különböző új él jelent meg, a nagy váz marad. A zajos adaton számolt egzakt optimum az eredeti mátrixon legfeljebb 1,93\%-kal (közút), illetve 0,50\%-kal (légvonal) hosszabb az eredeti optimumnál, tehát zajos adatból jó, de nem mindig optimális körutat kapunk.
+
+A tiszta és a zajos mátrixon mért rés egyik módszernél sem tér el szignifikánsan (korrigált $p \ge 0{,}33$). Az MMAS a zajos mátrixon is a legjobb, rése legfeljebb 1,6\% (közút) és 0,6\% (légvonal), a GA-é 4,6\% és 2,4\%. Az MMAS legrosszabb vesztesége megegyezik az egzakt optimuméval, tehát a veszteséget a zaj okozza, nem az algoritmus.
+
+\subsection{A keresés menete és az elitizmus}
+
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.96\linewidth]{07_stabil_elek_terkep.png}
-\caption{A zajos optimumok élei. A vonal vastagsága azt mutatja, hány zajos optimum tartalmazza az élt. Szürke: az eredeti optimum éle, lila: új él.}
+\includegraphics[width=0.60\linewidth]{10_tanulasi_gorbe.png}
+\caption{Tanulási görbe: az eddigi legjobb és a populáció átlagos rése a kiértékelések függvényében. Medián és IQR-sáv, 30 futás. A rés 1\% alatt lineáris, felette logaritmikus skálán áll.}
 \end{figure}
 
-\begin{itemize}
-  \item A zaj \textbf{megváltoztatja az optimumot}: közúton 14, légvonalon 8 másolatban a 20-ból, 2 és 4 él között. Közúton 10, légvonalon 3 új él jelent meg. A nagy váz marad.
-  \item Az egzakt optimum zajos adaton az eredeti mátrixon legfeljebb 1,93\%-kal (közút), illetve 0,50\%-kal (légvonal) hosszabb az eredeti optimumnál. Zajos adatból tehát jó, de nem mindig optimális körutat kapunk.
-  \item Az algoritmusok rése a tiszta és a zajos mátrixon között \textbf{egyik módszernél sem szignifikáns} (korrigált $p \ge 0{,}33$).
-  \item Az \textbf{MMAS} a zajos mátrixon is a legjobb: rése legfeljebb 1,6\% (közút) és 0,6\% (légvonal), a GA-é 4,6\% és 2,4\%. Veszteségét a zaj okozza, nem az algoritmus, mert egyezik az egzakt optimuméval.
-\end{itemize}
+Az MMAS gyorsan tanul: a +2\% határt a mediánon légvonalon 1350, közúton 2200 kiértékelésnél éri el, a sima GA 9800, illetve 7700 körül.
+
+A GA + 2-opt első generációja a költségvetés 71\%-át (légvonal), illetve 76\%-át (közút) elviszi, mert egy 2-opt gyerek kb.\ 2000 és 4000 kiértékelés. A futás így két-három generációból áll, és a populáció közben egyetlen körútra áll össze, tehát a GA hozzájárulása nem bizonyított. A 2-opt véletlen újraindítással, GA nélkül 27/30 és 15/30, a GA + 2-opt 26/30 és 22/30 futással találja meg az optimumot, és a különbség 30 futással nem szignifikáns.
+
+Elitizmus nélkül a GA ritkábban találja meg az optimumot (légvonalon 14/30 a 20/30 helyett, közúton 9/30 a 13/30 helyett), de a különbség 30 futással nem szignifikáns (korrigált $p = 0{,}33$ és $0{,}35$).
 
 \section{Következtetések}
 
-\begin{itemize}
-  \item Az optimális \textbf{sorrend} légvonallal és közúttal \textbf{ugyanaz}, a hossz közúton 31,7\%-kal nagyobb.
-  \item Az \textbf{MMAS} a legmegbízhatóbb algoritmus mindkét mátrixon és zajjal is. A sima GA a leggyengébb.
-  \item A \textbf{2-opt} több futást juttat az optimumhoz, de ez 30 futással nem bizonyított különbség. Cserébe a leggyorsabb.
-  \item A \textbf{zaj} a másolatok 40\%-ában (légvonal), illetve 70\%-ában (közút) megváltoztatja az optimumot. A zajos optimum az eredeti mátrixon legfeljebb 2\%-kal hosszabb az eredeti optimumnál.
-\end{itemize}
+Az optimális sorrend légvonallal és közúttal ugyanaz, a hossz közúton 31,7\%-kal nagyobb. Az MMAS a legmegbízhatóbb algoritmus mindkét mátrixon és zajjal is, a sima GA a leggyengébb, a 2-opt javulása pedig 30 futással nem bizonyított. A $\pm 10\%$ zaj a másolatok 40\%-ában (légvonal), illetve 70\%-ában (közút) megváltoztatja az optimumot, de a zajos optimum az eredeti mátrixon legfeljebb 2\%-kal hosszabb.
 
-\textbf{Korlátok.} A minta kicsi (30 futás, 20 zajos másolat). Csak a GA + 2-opt populációméretét hangoltuk. Csak az MMAS-t futtattuk az ACO-változatok közül. A közúti mátrix egyetlen OSRM-lekérdezésből származik, forgalom nélkül.
-
-\textbf{Fájlok.} A futások a \texttt{Bigyo\_projekt\_CSL\_ND.ipynb} notebookban vannak, a mentett eredmények a \texttt{results/} mappában, a statisztika és az ábrák a \texttt{Bigyo\_projekt\_CSL\_ND\_elemzes.ipynb} notebookban.
+A minta kicsi (30 futás, 20 zajos másolat). Csak a GA + 2-opt populációméretét hangoltuk, az ACO-változatok közül csak az MMAS-t futtattuk, az elitizmust pedig csak a sima GA-n vizsgáltuk. A közúti mátrix egyetlen OSRM-lekérdezésből származik, forgalom nélkül.
 
 \end{document}

@@ -1,0 +1,470 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[magyar]{babel}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+
+\usefonttheme{professionalfonts}
+\renewcommand{\familydefault}{\sfdefault}
+
+\graphicspath{{../figures/}}
+
+% előadói jegyzetek: a sima fordítás csak a diákat adja, a \presenter makróval a jegyzetek is mellé kerülnek
+\ifdefined\presenter
+  \setbeameroption{show notes on second screen=right}
+  \setbeamertemplate{note page}{\vspace{0.4cm}\hspace{0.5cm}\parbox{0.85\paperwidth}{\insertnote}}
+  \setbeamerfont{note page}{size=\small}
+\fi
+\newcommand{\notes}[1]{\note{\begin{itemize}\setlength{\itemsep}{0.35em}#1\end{itemize}}}
+
+% színek: ugyanazok, mint az ábrákon
+\definecolor{bg}{HTML}{FCFCFB}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{gray}{HTML}{6B6B66}
+\definecolor{blue}{HTML}{2A78D6}
+\definecolor{orange}{HTML}{EB6834}
+\definecolor{green}{HTML}{1BAF7A}
+
+\setbeamercolor{background canvas}{bg=bg}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=0pt, text margin right=0pt}
+% oldalszám: a plain keretekben nincs lábléc, ezért a háttér-sablonból kerül ki
+\setbeamertemplate{background}{%
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[anchor=south east, inner sep=0pt, xshift=-0.35cm, yshift=0.2cm, font=\scriptsize, text=gray]
+      at (current page.south east) {\insertframenumber};
+  \end{tikzpicture}}
+
+% egy dia = egy ábra, az ábra címe a dia címe
+% \figslide{ábra}{előadói jegyzet}{szöveg a részletes változatba}
+\newcommand{\figslide}[3]{%
+  \begin{frame}[plain]
+  \centering
+  \includegraphics[width=0.97\paperwidth,height=0.95\paperheight,keepaspectratio]{#1}
+  \notes{#2}
+  \end{frame}}
+\newcommand{\extra}[1]{}
+\newcommand{\vs}[2]{\vspace{#1}}                  % függőleges hely: sima, részletes
+\newcommand{\fit}[1]{#1}                          % a részletes változatban kicsinyítve
+\newcommand{\qsp}{2.1}
+\newcommand{\csp}{1.25}
+
+% részletes változat: a \detailed makróval a diákra szöveg is kerül
+\ifdefined\detailed
+  \setbeamertemplate{itemize item}{\textcolor{blue}{\textbullet}}
+  \renewcommand{\vs}[2]{\vspace{#2}}
+  \renewcommand{\fit}[1]{\scalebox{0.82}{#1}}
+  \renewcommand{\qsp}{1.25}
+  \renewcommand{\csp}{0.85}
+  \renewcommand{\extra}[1]{%
+    \begin{tikzpicture}[remember picture, overlay]
+      \node[anchor=south west, text width=14.6cm, font=\footnotesize, inner sep=0pt]
+        at ([xshift=0.7cm, yshift=0.55cm]current page.south west) {\begin{itemize}\setlength{\itemsep}{0.12em}#1\end{itemize}};
+    \end{tikzpicture}}
+  \renewcommand{\figslide}[3]{%
+    \begin{frame}[plain]
+    \centering
+    \begin{minipage}[c]{0.64\paperwidth}\centering
+      \includegraphics[width=\linewidth,height=0.95\paperheight,keepaspectratio]{#1}
+    \end{minipage}\hfill
+    \begin{minipage}[c]{0.32\paperwidth}\raggedright\scriptsize
+      \begin{itemize}\setlength{\itemsep}{0.45em}#3\end{itemize}
+    \end{minipage}\hspace{0.012\paperwidth}
+    \notes{#2}
+    \end{frame}}
+\fi
+
+% kis cellák az OX és az inverzió ábrájához
+\tikzset{cell/.style={draw=ink!60, minimum size=0.56cm, inner sep=0pt, font=\footnotesize},
+        keep/.style={fill=blue!25, draw=blue},
+        filled/.style={fill=orange!18, draw=orange},
+        n/.style={},
+        used/.style={text=gray!70, draw=gray!40},
+        flipped/.style={fill=green!20, draw=green}}
+% \row{y}{x0}{lista}: egy sor cella, a lista elemei szám/stílus
+\newcommand{\row}[3]{\foreach \l/\st [count=\i from 0] in {#3} {\node[cell,\st] at (#2+\i*0.62,#1) {\l};}}
+
+\begin{document}
+
+% 1. cím
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture, overlay]
+  \node[anchor=west, align=left] at ([xshift=1.2cm, yshift=0.5cm]current page.west) {%
+    {\fontsize{24}{28}\selectfont\bfseries Légvonal vagy közút?}\\[0.5em]
+    {\Large\color{gray} Valós TSP adatokkal}\\[2.2em]
+    {\normalsize Nágó Dániel \quad Csizmadia László}\\[0.3em]
+    {\small\color{gray} Sapientia EMTE, 2026. november}};
+  \begin{scope}[shift={([xshift=0.4cm, yshift=-2.7cm]current page.center)}]
+    \input{tour.tex}
+  \end{scope}
+\end{tikzpicture}
+\extra{\item Csapat: Nágó Dániel (algoritmusok, ábrák, bemutató), Csizmadia László (adatok, validáció).
+\item Kód: két notebook (futtatás és elemzés), nyers eredmények a \texttt{results/} mappában, jelentés a \texttt{report/} mappában.}%
+\notes{
+\item Csapat: Nágó Dániel (algoritmusok, ábrák, bemutató), Csizmadia László (adatok, validáció). Kétfős csapat vagyunk, a keresztellenőrzést a másik csapattag végezte.
+\item Kód és adatok: két notebook (futtatás: \texttt{Bigyo\_projekt\_CSL\_ND}, elemzés: \texttt{Bigyo\_projekt\_CSL\_ND\_elemzes}), a nyers eredmények a \texttt{results/} mappában, a jelentés a \texttt{report/} mappában.
+\item A rajz a légvonalas optimális körút a 20 város koordinátáin.}
+\end{frame}
+
+% 2. három kérdés
+\begin{frame}[plain]
+\vs{1.3cm}{0.2cm}
+\hspace*{2.2cm}\begin{tikzpicture}
+  \foreach \n/\t [count=\i] in {%
+      1/{Mennyit változik az optimális körút,\\ ha légvonal helyett közutat használunk?},
+      2/{Mennyire megbízható a GA és az ACO?},
+      3/{Mi történik, ha a távolságokat\\ $\pm 10\%$ zaj terheli?}} {
+    \node[circle, draw=blue, line width=1.4pt, minimum size=1.1cm, font=\Large\bfseries, text=blue]
+      (c\i) at (0, -\i*\qsp) {\n};
+    \node[anchor=west, align=left, font=\large] at ([xshift=0.6cm]c\i.east) {\t};
+  }
+\end{tikzpicture}
+\extra{\item Elvárt eredmény: minden módszer eredménye az optimum $+2\%$-án belül, és számszerűsítjük, hány él változik a két optimális körút között.
+\item Az 1. kérdést a közös élek arányával mérjük, irány nélkül és irányítva.}%
+\notes{
+\item Mindhárom kérdés a feladatleírásból jön: két mátrix, GA és ACO mindkettőn, és a $\pm 10\%$ zaj.
+\item Az 1. kérdést a közös élek arányával mérjük (irány nélkül és irányítva).
+\item Elvárt eredmény: minden módszer eredménye az optimum $+2\%$-án belül, és a jelentés számszerűsíti, hány él változik a két optimális körút között.}
+\end{frame}
+
+% 3. menete
+\begin{frame}[plain]
+\centering
+\vs{1.8cm}{0.8cm}
+\begin{tikzpicture}[
+  box/.style={draw=ink!70, line width=0.8pt, rounded corners=3pt, minimum width=3.0cm,
+              minimum height=2.1cm, align=center, font=\small},
+  arr/.style={-{Stealth[length=2.4mm]}, line width=1pt, color=gray}]
+  \node[box] (a) at (0,0)   {\textbf{Adat}\\[0.3em] 20 város\\ légvonal és\\ közúti (OSRM,\\ kissé aszimmetrikus)};
+  \node[box] (b) at (3.9,0) {\textbf{Egzakt optimum}\\[0.3em] ILP\\ a mérce};
+  \node[box] (c) at (7.8,0) {\textbf{Heurisztikák}\\[0.3em] GA\\ GA + 2-opt\\ MMAS};
+  \node[box] (d) at (11.7,0) {\textbf{Zaj}\\[0.3em] $\pm 10\%$\\ 20 másolat};
+  \draw[arr] (a) -- (b); \draw[arr] (b) -- (c); \draw[arr] (c) -- (d);
+  \fill[blue]   (6.55,-1.45) circle (3pt);
+  \fill[orange] (7.80,-1.45) circle (3pt);
+  \fill[green]  (9.05,-1.45) circle (3pt);
+  \node[font=\small, text=gray] at (7.8,-2.05) {30 seed $\times$ 30\,000 kiértékelés};
+  \node[font=\small, text=gray] at (7.8,-2.65) {elvárás: a legjobb futás az optimum $+2\%$-án belül};
+\end{tikzpicture}
+\extra{\item Az optimumot ILP-vel számoljuk: ez a mérce, a rés ehhez képest van.
+\item Minden módszer 30\,000 körút-kiértékelést kap. A 2-opt-nál minden szomszéd egy kiértékelés.
+\item Seedek: 0--29 a jelentett futásokhoz, 100--129 a 2-opt populációméretének hangolásához, a zajnak külön seedjei vannak.}%
+\notes{
+\item Az optimumot ILP-vel számoljuk, ez a mérce. A rés mindig ehhez képest van, nem a heurisztikák legjobbjához.
+\item Mindenki ugyanazt a költségvetést kapja: 30\,000 körút-kiértékelés futásonként. A 2-opt-nál minden kipróbált szomszéd egy kiértékelés.
+\item Seedek: 0--29 a jelentett futásokhoz. A GA + 2-opt populációméretét a 100--129 seeden hangoltuk, hogy a jelentett seedeket ne. A zajnak külön seedjei vannak.
+\item Színek végig: GA kék, GA + 2-opt narancs, MMAS zöld.
+\item \textbf{Adat (a törölt adatdiából):}
+
+\item Városok: Budapest és a megyeszékhelyek, városközponti koordináták (WGS84, OpenStreetMap).
+\item Légvonal: haversine-képlet, $R = 6371$~km. Közút: az OSRM nyilvános szerverének \texttt{table} szolgáltatása, \texttt{driving} profil, egyetlen kérés (2026.\ 11.\ 22.), CSV-be mentve, a további futások nem kérdeznek újra.
+\item A közúti mátrix aszimmetrikus: 23 várospár tér el 1\%-nál jobban. \textbf{Döntés:} az aszimmetrikus mátrixot használjuk, a körút hosszát mindig teljesen újraszámoljuk (nincs 2-opt delta), MMAS-ben a feromon csak az $a \to b$ élre kerül.
+\item Kerülőtényező 1,06--2,20, mindig legalább 1 (ellenőrizve).
+\item Ellenőrzés: négy ismert távolság (Budapest és Debrecen, Szeged, Pécs, Győr) legfeljebb 1,3\%-kal tér el a Google Maps értékétől.
+\item \textbf{Mérés (a törölt mérésdiából):}
+
+\item A $+2\%$ az elvárt eredményből jön.
+\item Medián és IQR (Q1--Q3), mert a rés eloszlása ferde: sok 0 és néhány kiugró. Az átlag félrevezetne.
+\item Az optimumot találó futások arányához 95\%-os Wilson-intervallum. 30 futásnál széles.
+\item Páronkénti összehasonlítás: Mann--Whitney (nem normális eloszlás), Bonferroni-korrekció hat próbára (3 pár, 2 mátrix).
+\item Alapvonal: véletlen keresés ugyanannyi kiértékeléssel. A legjobb futása is 43\% (légvonal), illetve 48\% (közút) rést hagy.}
+\end{frame}
+
+% 4. a válasz számokban
+\begin{frame}[plain]
+\centering
+\vs{2.0cm}{0.8cm}
+\begin{tikzpicture}[
+  num/.style={font=\fontsize{28}{32}\selectfont\bfseries, text=ink},
+  lab/.style={font=\small, text=gray, align=center}]
+  \foreach \x/\n/\l in {0/{1281,6}/{km, légvonalas\\ optimum}, 3.8/{1687,8}/{km, közúti\\ optimum},
+                        7.6/{+31,7\%}/{hosszabb\\ közúton}, 11.4/{20/20}/{közös él}} {
+    \draw[blue, line width=2pt] (\x-1.4, 1.1) -- (\x+1.4, 1.1);
+    \node[num] at (\x, 0.3) {\n};
+    \node[lab] at (\x, -0.7) {\l};
+  }
+\end{tikzpicture}
+
+\extra{\item Az optimum pontos: ILP (\texttt{scipy.optimize.milp}, részkör-vágások, \texttt{mip\_rel\_gap = 0}), 10 városon brute force-szal ellenőrizve.
+\item Irány nélkül 20/20 közös él, irányítva 0/20. A légvonalas körút közúton 1693,3~km, fordítva 1687,8~km.}%
+\notes{
+\item Az optimum pontos: ILP (\texttt{scipy.optimize.milp}), részkör-tiltó vágásokkal, \texttt{mip\_rel\_gap = 0}. 10 városon brute force-szal ellenőriztük, egyezik. (A megoldó alapból 0,01\%-os réssel áll le, ezt kikapcsoltuk.)
+\item Légvonal 1281,6~km, közút 1687,8~km, +31,7\%.
+\item Közös élek: irány nélkül 20/20, irányítva 0/20. Ugyanaz a kör, fordított irányban. A légvonalas körút közúton az eredeti irányban 1693,3~km, fordítva 1687,8~km: az aszimmetria csak az irányt dönti el, a sorrendet nem.
+\item Következmény: a zajteszt az, ahol a körutak különbözhetnek.}
+\end{frame}
+
+% 5. térkép
+\figslide{08_utvonal_terkep.png}{
+\item Folytonos vonal: a közúti optimum a valódi utakon (OSRM \texttt{route}). Szaggatott: a légvonalas optimum.
+\item A közúti változat kikerüli a Balatont, és Eger és Miskolc között megkerüli a Bükköt.
+\item Háttér: Esri World Gray Canvas. A CARTO-csempék API-kulcsot kértek (vízjel jelent meg), ezért cseréltük.}{\item Folytonos vonal: a közúti optimum a valódi utakon (OSRM \texttt{route}). Szaggatott: a légvonalas optimum.
+\item A közúti körút kikerüli a Balatont, és Eger és Miskolc között megkerüli a Bükköt.
+\item Háttér: Esri World Gray Canvas. A CARTO-csempék API-kulcsot kértek.}
+
+% 5b. a GA stratégiái
+\begin{frame}[plain]
+\vs{1.0cm}{0.3cm}
+{\hspace*{1.0cm}\large\bfseries A GA egy generációja}
+\vs{1.2cm}{0.2cm}
+
+\centering
+\fit{\begin{tikzpicture}[
+  box/.style={draw=ink!70, line width=0.8pt, rounded corners=3pt, minimum width=2.5cm,
+              minimum height=1.7cm, align=center, font=\footnotesize},
+  arr/.style={-{Stealth[length=2.2mm]}, line width=1pt, color=gray}]
+  \node[box] (p) at (0,0)    {\textbf{Populáció}\\[0.2em] 120 egyed\\ véletlen kezdés};
+  \node[box] (s) at (3.1,0)  {\textbf{Szelekció}\\[0.2em] versengő\\ $k = 3$};
+  \node[box] (x) at (6.2,0)  {\textbf{Keresztezés}\\[0.2em] OX\\ $p = 0{,}9$};
+  \node[box] (m) at (9.3,0)  {\textbf{Mutáció}\\[0.2em] inverzió\\ $p = 0{,}4$};
+  \node[box] (n) at (12.4,0) {\textbf{Új populáció}\\[0.2em] 2 elit egyed\\ változatlanul};
+  \draw[arr] (p) -- (s); \draw[arr] (s) -- (x); \draw[arr] (x) -- (m); \draw[arr] (m) -- (n);
+  \draw[arr] (n.south) -- ++(0,-0.9) -| (p.south);
+  \node[font=\small, text=gray] at (6.2,-1.95) {30\,000 kiértékelés $\approx$ 250 generáció};
+\end{tikzpicture}}
+\extra{\item \textbf{Szelekció:} versengő, $k = 3$. Csak a sorrendet nézi, nem érzékeny a hosszak skálájára.
+\item \textbf{OX} $0{,}9$: az élek öröklődnek. \textbf{Inverzió} $0{,}4$: egy szakasz megfordítása, a hosszt újraszámoljuk.
+\item 2 elit egyed, az eddigi legjobbat külön is nyilvántartjuk. 118 új kiértékelés generációnként.
+\item Populáció 120, véletlen permutációk.}%
+\notes{
+\item Populáció 120, véletlen permutációk.
+\item \textbf{Szelekció:} háromelemű versengő. Csak a sorrendet nézi, nem érzékeny a hosszak skálájára (a rulettkerék az).
+\item \textbf{Keresztezés:} OX, 0,9. Az élek öröklődnek, és TSP-ben ez számít.
+\item \textbf{Mutáció:} inverzió, 0,4. Aszimmetrikus mátrixon a szakasz belső éleinek iránya is fordul, ezért a hosszt újraszámoljuk.
+\item \textbf{Elitizmus:} 2 egyed. Egy generáció 118 új kiértékelés, így 30\,000 kiértékelés kb.\ 250 generáció.
+\item Az eddigi legjobb körutat külön is nyilvántartjuk.}
+\end{frame}
+
+% 5c. OX és inverzió
+\begin{frame}[plain]
+\vs{1.0cm}{0.4cm}
+{\hspace*{1.0cm}\large\bfseries Keresztezés és mutáció egy 8 városos példán}
+
+\vs{0.6cm}{0.2cm}
+\centering
+\begin{tikzpicture}
+  \node[anchor=east, font=\footnotesize, text=gray] at (-0.5,2.5)  {szülő 1};
+  \node[anchor=east, font=\footnotesize, text=gray] at (-0.5,1.7)  {szülő 2};
+  \node[anchor=east, font=\footnotesize, text=gray] at (-0.5,0.7)  {utód};
+  \row{2.5}{0}{1/n,2/n,3/n,4/keep,5/keep,6/keep,7/n,8/n}
+  \row{1.7}{0}{3/filled,7/filled,5/used,1/filled,8/filled,2/filled,6/used,4/used}
+  \row{0.7}{0}{3/filled,7/filled,1/filled,4/keep,5/keep,6/keep,8/filled,2/filled}
+  \node[font=\small, text=gray, align=center] at (2.2,-0.3) {\textbf{OX}: szakasz az 1. szülőtől,\\ a többi a 2. szülő sorrendjében};
+
+  \node[anchor=east, font=\footnotesize, text=gray] at (8.1,2.5) {előtte};
+  \node[anchor=east, font=\footnotesize, text=gray] at (8.1,1.7) {utána};
+  \row{2.5}{8.4}{1/n,2/n,3/keep,4/keep,5/keep,6/keep,7/n,8/n}
+  \row{1.7}{8.4}{1/n,2/n,6/flipped,5/flipped,4/flipped,3/flipped,7/n,8/n}
+  \node[font=\small, text=gray, align=center] at (10.6,0.75) {\textbf{Inverzió}: egy szakasz\\ megfordítása};
+\end{tikzpicture}
+\extra{\item OX: a 4, 5, 6 szakasz az 1. szülőtől, a többi város a 2. szülő sorrendjében: 3 7 1 \_ \_ \_ 8 2.
+\item Tesztek: kézzel számolt OX-példa, 1000 véletlen esetben érvényes permutáció és változatlan szülő, határesetek.}%
+\notes{
+\item OX példa: a 4, 5, 6 szakaszt az 1. szülőtől tartjuk meg, a többi várost a 2. szülő sorrendjében töltjük be: 3, 7, 1, \_, \_, \_, 8, 2.
+\item Tesztek: kézzel számolt OX-példa, 1000 véletlen esetben érvényes permutáció és változatlan szülő, határesetek (kis $n$), ugyanaz a seed ugyanazt adja.
+\item Inverzió: egy véletlen szakasz megfordítása, másolaton dolgozik.}
+\end{frame}
+
+% 5d. 2-opt
+\begin{frame}[plain]
+\vs{1.0cm}{0.4cm}
+{\hspace*{1.0cm}\large\bfseries GA + 2-opt: az inverzió helyett lokális keresés}
+
+\vs{0.4cm}{0.0cm}
+\centering
+\fit{\begin{tikzpicture}[
+  city/.style={circle, fill=ink, inner sep=1.6pt},
+  edge/.style={line width=1.2pt, color=ink!80},
+  bad/.style={line width=1.6pt, color=orange},
+  good/.style={line width=1.6pt, color=green}]
+  \begin{scope}
+    \foreach \n/\x/\y in {1/0/0, 2/2.6/2, 3/2.6/0, 4/0/2} {\node[city] (a\n) at (\x,\y) {};}
+    \draw[edge] (a2) -- (a3) (a4) -- (a1);
+    \draw[bad]  (a1) -- (a2) (a3) -- (a4);
+    \node[font=\small, text=gray] at (1.3,-0.7) {keresztező élek};
+  \end{scope}
+  \draw[-{Stealth[length=2.6mm]}, line width=1pt, color=gray] (3.5,1) -- (5.2,1);
+  \begin{scope}[xshift=6.1cm]
+    \foreach \n/\x/\y in {1/0/0, 2/2.6/2, 3/2.6/0, 4/0/2} {\node[city] (b\n) at (\x,\y) {};}
+    \draw[edge] (b2) -- (b3) (b4) -- (b1);
+    \draw[good] (b1) -- (b3) (b2) -- (b4);
+    \node[font=\small, text=gray] at (1.3,-0.7) {a szakasz megfordítva};
+  \end{scope}
+  \node[font=\small, align=left, anchor=west] at (9.6,1.0) {minden körben\\ 20 város: \textbf{190} szomszéd,\\ a legjobb javítás kell,\\ amíg van javítás};
+\end{tikzpicture}}
+\extra{\item A legjobb javító megfordítást hajtjuk végre, amíg van javítás. Minden szomszéd egy kiértékelés.
+\item Egy gyerek ezért legalább 190, az első generációban 2000--3000 kiértékelés. Emiatt a populáció 10 egyed (8 gyerek és 2 elit).
+\item A méretet 6, 10, 20 és 40 közül a 100--129 seeden választottuk. Delta-számítás nincs: aszimmetrikus mátrixon teljes hosszt számolunk.}%
+\notes{
+\item A 2-opt az inverzió helyébe lép: minden gyereken a legjobb javító szakasz-megfordítást hajtjuk végre, amíg van ilyen.
+\item 20 városnál 190 szomszéd van ($20\cdot 19/2$). Minden szomszéd egy kiértékelés, így egy gyerek legalább 190, az első generációban 2000--3000 kiértékelés.
+\item Emiatt a populáció csak 10 egyed (8 gyerek és 2 elit egy generációban). A méretet 6, 10, 20 és 40 közül a 100--129 seeden választottuk.
+\item Az eredeti 2-opt delta-számítást aszimmetrikus mátrixon nem használhatjuk, ezért minden szomszédra teljes hosszt számolunk.}
+\end{frame}
+
+% 5e. MMAS
+\begin{frame}[plain]
+\vs{1.0cm}{0.4cm}
+{\hspace*{1.0cm}\large\bfseries MMAS: a hangyák feromonnyomot hagynak}
+
+\vs{0.5cm}{0.1cm}
+\centering
+\begin{tikzpicture}[
+  city/.style={circle, fill=ink, inner sep=1.6pt}]
+  \foreach \n/\x/\y in {1/0/0, 2/2.2/0.4, 3/3.6/1.9, 4/1.4/2.4, 5/-0.4/1.6} {\node[city] (c\n) at (\x,\y) {};}
+  \draw[line width=3.2pt, color=green] (c1) -- (c2) (c2) -- (c3);
+  \draw[line width=2.2pt, color=green!70] (c3) -- (c4);
+  \draw[line width=1.0pt, color=green!45] (c4) -- (c5) (c5) -- (c1) (c1) -- (c4);
+  \draw[line width=0.6pt, color=gray!70] (c2) -- (c4) (c2) -- (c5) (c3) -- (c5) (c1) -- (c3);
+  \node[anchor=west, align=left, font=\normalsize] at (5.2,2.3) {$p \sim \tau^{\alpha}\cdot\eta^{\beta}$, \quad $\eta = 1/d$};
+  \node[anchor=west, align=left, font=\small, text=ink] at (5.2,1.0) {20 hangya, $\alpha = 1$, $\beta = 3$\\[0.3em]
+    párolgás $\rho = 0{,}02$\\[0.3em]
+    csak az iteráció legjobbja rak le $1/L$-t\\[0.3em]
+    $\tau \in [\tau_{min},\, \tau_{max}]$};
+\end{tikzpicture}
+\extra{\item Miért MMAS: a gyakorlótér TSP-szemléltetése is ezt használja. Az AS, EAS és ACS változatot nem futtattuk.
+\item $\tau_{max} = 1/(\rho L_{legjobb})$, $\tau_{min} = \tau_{max}/(2n)$. A kezdőérték $\tau_{max}$ a legközelebbi szomszéd körútból.
+\item 1500 iteráció (30\,000 / 20). Aszimmetrikus mátrixon csak az $a \to b$ él kap feromont.}%
+\notes{
+\item Miért MMAS: a gyakorlótér TSP-szemléltetése is ezt használja, így összevethető. Az AS, EAS és ACS változatot nem futtattuk, az előnyét velük szemben nem mértük.
+\item 20 hangya (városonként egy), $\alpha = 1$, $\beta = 3$, $\eta = 1/d$, párolgás $\rho = 0{,}02$. 1500 iteráció.
+\item Csak egy hangya rak le $1/L$ feromont: az iteráció legjobbja, minden 10. iterációban az eddigi legjobb.
+\item $\tau_{max} = 1/(\rho L_{legjobb})$, $\tau_{min} = \tau_{max}/(2n)$. A kezdőérték $\tau_{max}$ a legközelebbi szomszéd körútból. A sáv véd a stagnálás ellen.
+\item Aszimmetrikus mátrixon csak az $a \to b$ él kap feromont.}
+\end{frame}
+
+% 6. algoritmusok
+\figslide{01_res_futasonkent.png}{
+\item Egy pont egy futás, a vonal a medián. A +2\% határ az elvárt eredményből jön: a legjobb futás mindenkinél alatta van, mindkét mátrixon.
+\item Ami eltér, az a megbízhatóság. Optimumot talált: GA 20/30 és 13/30, GA + 2-opt 26/30 és 22/30, MMAS 30/30 és 29/30 (légvonal, illetve közút).
+\item A véletlen keresés nincs az ábrán, mert 43\% fölött marad.
+\item \textbf{Doboz- és Wilson-ábra (nincs a diák között):}
+
+\item Doboz: a futások középső fele (Q1--Q3). Vonal: medián. Bajusz: az IQR másfélszereséig (Tukey), az azon kívüli futások pontok.
+\item Az MMAS középső fele mindkét mátrixon pontosan az optimum. A GA-é légvonalon 0--0,50\%, közúton 0--0,97\%.
+
+\item A vonal a 95\%-os Wilson-intervallum, 30 futásnál széles. A GA és a GA + 2-opt intervalluma átfed, ezért nem állítjuk, hogy a 2-opt jobb.
+\item Bonferroni-korrigált $p$: GA és MMAS között 0,004 (légvonal) és $4{,}5\cdot 10^{-8}$ (közút), szignifikáns. GA és GA + 2-opt között 0,33 és 0,060, nem szignifikáns. GA + 2-opt és MMAS között légvonalon 0,25 (nem), közúton $3{,}9\cdot 10^{-4}$ (igen).}{\item Egy pont egy futás, a vonal a medián.
+\item A legjobb futás mindenkinél a $+2\%$ határ alatt van.
+\item Optimumot talált (légvonal / közút): GA 20 / 13, GA + 2-opt 26 / 22, MMAS 30 / 29 a 30-ból.
+\item A véletlen keresés legjobb futása is 43\% (48\%) fölött marad.}% 6b. miért gyors a 2-opt
+\begin{frame}[plain]
+\vs{1.0cm}{0.4cm}
+{\hspace*{1.0cm}\large\bfseries Ugyanannyi kiértékelés, más költség}
+
+\vs{0.3cm}{0.0cm}
+\centering
+\fit{\begin{tikzpicture}
+  % GA: sok kis művelet
+  \node[anchor=east, font=\small\bfseries, text=blue] at (-0.3,1.8) {GA};
+  \foreach \i in {0,...,23} {\fill[blue!70] (\i*0.31, 1.65) rectangle ++(0.24,0.3);}
+  \node[font=\small, text=gray] at (8.5,1.8) {$\cdots$ 30\,000};
+  \node[anchor=west, font=\small, text=gray, align=left] at (0,1.1) {minden gyerek külön szelekció, keresztezés, mutáció};
+  \node[anchor=west, font=\Large\bfseries] at (9.8,1.8) {14,5 \textmu s};
+  \node[anchor=west, font=\scriptsize, text=gray] at (9.8,1.35) {kiértékelésenként};
+  \node[anchor=west, font=\scriptsize, text=gray] at (9.8,1.0) {egy futás: 0,40 mp};
+  % 2-opt: egy hívás 190 kiértékelés
+  \node[anchor=east, font=\small\bfseries, text=orange] at (-0.3,-0.4) {GA + 2-opt};
+  \foreach \i in {0,...,4} {\fill[orange!80] (\i*1.5, -0.55) rectangle ++(1.38,0.3);}
+  \node[font=\small, text=gray] at (8.5,-0.4) {$\cdots$ $\approx$ 160};
+  \node[anchor=west, font=\small, text=gray, align=left] at (0,-1.1) {egy numpy-hívás értékeli ki mind a 190 szomszédot};
+  \node[anchor=west, font=\Large\bfseries] at (9.8,-0.4) {0,09 \textmu s};
+  \node[anchor=west, font=\scriptsize, text=gray] at (9.8,-0.85) {kiértékelésenként};
+  \node[anchor=west, font=\scriptsize, text=gray] at (9.8,-1.2) {egy futás: 0,006 mp};
+\end{tikzpicture}}
+
+\vs{0.8cm}{0cm}
+\ifdefined\detailed\else{\small\color{gray} Ez a megvalósítás tulajdonsága, nem az algoritmusé.}\fi
+\extra{\item Medián futásidő 30\,000 kiértékeléssel: GA 0,40~mp, MMAS 0,17~mp, GA + 2-opt 0,006~mp.
+\item Mért idők: szelekció 2,4~\textmu s, OX 6,5~\textmu s, inverzió 3,6~\textmu s. Egy GA-gyerek kb.\ 14,5~\textmu s egyetlen kiértékelésért.
+\item A 190 szomszéd egy numpy-hívásban kb.\ 18~\textmu s. 30\,000 kiértékelés kb.\ 160 hívás.
+\item A teljes futásban kb.\ 70-szeres a különbség, mert a 2-opt gyerekeknek is kell szelekció és keresztezés.}%
+\notes{
+\item Mért idők (egy hívás): szelekció 2,4~\textmu s, OX 6,5~\textmu s, inverzió 3,6~\textmu s. Egy GA-gyerek két szelekcióval, OX-szel és inverzióval kb.\ 14,5~\textmu s, és ez egyetlen kiértékelés.
+\item A 190 szomszéd egyetlen numpy-hívásban kb.\ 18~\textmu s, kiértékelésenként 0,09~\textmu s. 30\,000 kiértékelés kb.\ 160 ilyen hívás.
+\item A teljes futásban a különbség kb.\ 70-szeres, mert a 2-opt gyerekeknél is van szelekció és keresztezés.
+\item A kiértékelésszám-költségvetés nem időköltségvetés. Ez a megvalósítás (Python és numpy) tulajdonsága, nem az algoritmusé.
+
+\item Medián futásidő egy futásra, 30\,000 kiértékeléssel: GA 0,40~mp, MMAS 0,17~mp, véletlen 0,027~mp, GA + 2-opt 0,006~mp.
+\item A következő dia megmagyarázza, miért ilyen kicsi a GA + 2-opt ideje.}
+\end{frame}
+
+% 7. a keresés menete
+\figslide{10_tanulasi_gorbe.png}{
+\item A történet logaritmikus rácson (60 pont, 20--30\,000 kiértékelés) van elmentve, lépcsős újramintavétellel. Az y tengely 1\% alatt lineáris, fölötte logaritmikus.
+\item Medián és IQR-sáv. Felül az eddigi legjobb rés, alul a populáció átlagos rése.
+\item Az MMAS a +2\% határt a mediánon légvonalon 1350, közúton 2200 kiértékelésnél éri el, a GA 9800, illetve 7700-nál. 5000 kiértékelésnél +2\% belül van: MMAS 30/30, GA + 2-opt 15/30, GA 4/30 és 5/30.
+\item A GA + 2-opt görbéje lépcsős, mert egy gyerek akár háromezer kiértékelés.}{\item 60 pontos logaritmikus rács, lépcsős újramintavétel. Az y tengely 1\% alatt lineáris, fölötte logaritmikus.
+\item A $+2\%$ határt a mediánon éri el (légvonal / közút): MMAS 1350 / 2200, GA 9800 / 7700 kiértékelésnél.
+\item 5000 kiértékelésnél $+2\%$ belül: MMAS 30/30, GA + 2-opt 15/30, GA 4/30 és 5/30.}
+\figslide{11_sokfelseg.png}{
+\item Mérőszám: két egyed közös éleiből (irány nélkül), az összes párra átlagolva. 0: minden egyed ugyanaz a kör, 1: nincs közös él. Véletlen permutációknál kb.\ 0,9.
+\item A populációméret eltér (GA 120, GA + 2-opt 10, MMAS 20 hangya), a szintek nem teljesen összevethetők.
+\item A GA a végén 0,11-re áll, az MMAS 0,12--0,19 körül marad: a hangyák nem állnak össze egyetlen körútra.
+\item A GA + 2-opt vonala lapos, majd leesik. Ezt magyarázza a következő dia.}{\item Közös élekből számolt mérőszám, páronként átlagolva. 0: mind ugyanaz a kör, 1: nincs közös él. Véletlen permutációknál kb.\ 0,9.
+\item A GA a végén 0,11, az MMAS 0,12--0,19: a hangyák nem állnak össze egy körútra.
+\item A populációméret eltér (120, 10, 20), a szintek nem teljesen összevethetők.
+\item A GA + 2-opt vonala lapos, majd lejt: a következő dia.}
+\figslide{14_ga2opt_generaciok.png}{
+\item Az előző ábrán a lapos szakasz és a hirtelen lejtő a logaritmikus $x$ tengely miatt látszik meredek esésnek. Generációkban nézve 2--3 lépés.
+\item A populáció csak akkor frissül, amikor egy generáció elkészül. Az első generáció 8 gyerek, egyenként 2000--3000 kiértékelés, ez a költségvetés kb.\ háromnegyede.
+\item Utána a szülők már helyi optimumok, ezért a gyerekek is közeliek: egy gyerek 2-opt keresése többnyire csak 190--1000 kiértékelés. A szelekció és az OX majdnem azonos szülőkből majdnem azonos gyereket csinál, ezért a sokféleség generációnként zuhan, a végén 0.
+\item Sokféleség (medián): légvonalon 0,89, 0,47, 0,13, 0 az 1., 2., 3. generáció után. Közúton 0,89, 0,48, 0,21, a 3. generációt csak 9 futás fejezi be (a medián itt 0).
+\item Röviden: a GA + 2-opt itt 2--3 generáció, nem 250. Az első generáció gyakorlatilag 8 véletlen újraindított 2-opt.
+\item \textbf{Költségvetés-ábra (nincs a diák között):}
+
+\item Egy sor egy futás, egy szelet egy 2-opt-tal javított gyerek. A szélessége a költsége. A sorok az első generáció végének sorrendjében állnak.
+\item A sötét szeletek az első generáció: 8 gyerek, a költségvetés 71\% (légvonal) és 76\% (közút), mediánon 21\,300 és 22\,700 kiértékelésnél ér véget.
+\item Összehasonlítás: 2-opt véletlen újraindítással, GA nélkül, ugyanezzel a költségvetéssel: 27/30 és 15/30 futás találja meg az optimumot. A GA + 2-opt-tal 26/30 és 22/30. Az első generáció után 23/30 és 17/30 volt. A közúti különbség nem szignifikáns (korrigált $p = 0{,}08$).
+\item A sor végén az utolsó, 190 kiértékelésnél rövidebb maradékra már nem fér 2-opt kör. Az ekkor készülő gyerekek keresés nélküliek, egy-egy kiértékelést kapnak, a legjobb eredményt ez nem rontja.}{\item A populáció csak generáció végén frissül. Az első generáció a költségvetés kb.\ háromnegyede.
+\item Utána a szülők helyi optimumok, a gyerekek is közeliek: a sokféleség generációnként zuhan.
+\item Légvonal: 0,89, 0,47, 0,13, 0. Közút: 0,89, 0,48, 0,21.
+\item A GA + 2-opt itt \textbf{2--3 generáció}, nem 250.}\figslide{12_elitizmus_nelkul.png}{
+\item Abláció: ugyanaz a GA, de elit = 0. Az eddigi legjobbat ilyenkor is nyilvántartjuk, ezért a különbség a keresés menetéből jön, nem a nyilvántartásból.
+\item Optimumot talált: légvonalon 14/30 a 20/30 helyett, közúton 9/30 a 13/30 helyett. A +2\% határt a mediánon később éri el: légvonalon elit nélkül 18\,000, elittel 9800 kiértékelésnél, közúton 12\,600, illetve 7700-nál.
+\item Nem szignifikáns (korrigált $p = 0{,}33$ és $0{,}35$): az irány az elitizmus előnyét mutatja, de nem bizonyítja. Csak a sima GA-n vizsgáltuk.}{\item Abláció: elit = 0, minden más ugyanaz. Az eddigi legjobbat ilyenkor is nyilvántartjuk.
+\item Optimumot talált: légvonalon 14/30 a 20/30 helyett, közúton 9/30 a 13/30 helyett.
+\item $p = 0{,}33$ és $0{,}35$: az irány az elitizmus előnyét mutatja, de nem bizonyítja.}
+
+% 8. zaj
+\figslide{04_tiszta_vs_zajos.png}{
+\item Zaj: minden mátrixelemet egymástól függetlenül megszorzunk egy $[0{,}9;\,1{,}1]$ közötti véletlen számmal. Mátrixonként 20 zajos másolat. Mindegyiken egzakt optimum (ILP) és a három heurisztika egy-egy futása.
+\item A rés a zajos mátrix saját optimumához mérve. Tiszta és zajos között egyik módszernél sem szignifikáns a különbség (korrigált $p \ge 0{,}33$).
+\item Az MMAS rése zajjal is a legkisebb: legfeljebb 1,6\% (közút) és 0,6\% (légvonal), a GA-é 4,6\% és 2,4\%.}{\item Zaj: minden elem $\times\,U[0{,}9;\,1{,}1]$, egymástól függetlenül. 20 másolat mátrixonként.
+\item Mindegyiken egzakt optimum és a három heurisztika egy-egy futása.
+\item Tiszta és zajos között nincs szignifikáns különbség (korrigált $p \ge 0{,}33$).}
+\figslide{07_stabil_elek_terkep.png}{
+\item A vonal vastagsága azt mutatja, hány zajos optimum tartalmazza az élt. Szürke: az eredeti optimum éle, lila: új él.
+\item A nagy váz marad. Közúton 10, légvonalon 3 új él jelent meg.
+\item Veszteség: a zajos optimum az eredeti mátrixon legfeljebb 1,93\% (közút), illetve 0,50\% (légvonal) rosszabb. Zajos adatból tehát jó, de nem mindig optimális körutat kapunk.
+\item \textbf{Változott élek (nincs a diák között):}
+
+\item A zajos és az eredeti optimum eltérő éleinek száma a 20 másolatban. Közúton 14, légvonalon 8 másolatban változott az optimum, 2--4 élben.
+\item Hogy közúton miért gyakoribb, azt nem vizsgáltuk.}{\item A vonal vastagsága: hány zajos optimum tartalmazza az élt. Szürke: eredeti él, lila: új él.
+\item Új él: közúton 10, légvonalon 3. A nagy váz marad.
+\item A zajos optimum az eredeti mátrixon legfeljebb 1,93\% (közút), illetve 0,50\% (légvonal) rosszabb.}
+% 9. következtetések
+\begin{frame}[plain]
+\vs{1.2cm}{0.1cm}
+\hspace*{0.6cm}\begin{tikzpicture}
+  \foreach \c/\b/\t [count=\i] in {%
+      blue/{Közút}/{ugyanaz a sorrend, 31,7\%-kal hosszabb},
+      green/{MMAS}/{a legmegbízhatóbb, zajjal is; a sima GA a leggyengébb (elitizmus nélkül még ritkábban talál optimumot, nem bizonyított)},
+      orange/{2-opt}/{kb.\ 70-szer gyorsabb, de a költségvetés 3/4-e az 1. generációra megy},
+      gray/{Zaj}/{az optimum a másolatok 40--70\%-ában változik, a veszteség $\le 2\%$}} {
+    \fill[\c] (0, -\i*\csp) circle (4pt);
+    \node[anchor=west, font=\large, align=left, text width=13.6cm] at (0.5, -\i*\csp) {\textbf{\b}\quad \t};
+  }
+\end{tikzpicture}
+\extra{\item Korlátok: 30 futás, 20 zajos másolat. Csak a GA + 2-opt populációméretét hangoltuk, csak az MMAS-t futtattuk, az elitizmust csak a sima GA-n vizsgáltuk. A közúti mátrix egy OSRM-lekérdezés, forgalom nélkül.
+\item Az 1. következtetés egzakt (ILP), a többi 30 futásból jön.}%
+\notes{
+\item Korlátok: 30 futás, 20 zajos másolat. Csak a GA + 2-opt populációméretét hangoltuk. Csak az MMAS-t futtattuk az ACO-változatok közül. Az elitizmust csak a sima GA-n vizsgáltuk. A közúti mátrix egy OSRM-lekérdezés, forgalom nélkül.
+\item Fontos különbség: az 1. következtetés egzakt (ILP), a többi 30 futásból jön.
+\item A GA + 2-opt 2--3 generációt fut, ezért inkább újraindított 2-opt. Ha javítani akarjuk: javított kezdőpopuláció vagy kisebb költségvetés gyerekenként.}
+\end{frame}
+
+\end{document}
